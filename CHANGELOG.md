@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
+
+- Reject incomplete bundles when a CI gate requires verified evidence, including
+  incomplete observations outside the selected policy pair.
+- Show baseline/candidate completion and answer presence in workflow explanations.
+- Explain missing configuration, missing evidence, unknown policies and reused
+  output directories with actionable CLI errors.
+- Put the concrete failure, labeled evidence and a single first-run comparison
+  near the top of the README; document fresh CI collection and a recorded replay.
+- Test wheel and source distribution installation across Python 3.11–3.13 on
+  Ubuntu and Windows, selecting a single current-version artifact explicitly.
 
 - Rename the project to MCP PolicyCheck. Retain the Python distribution,
   import path, CLI commands and historical evidence format.

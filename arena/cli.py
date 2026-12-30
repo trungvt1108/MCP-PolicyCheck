@@ -18,8 +18,9 @@ from arena.results import RunRecord
 app = typer.Typer(
     name="arena",
     help=(
-        "MCP PolicyCheck: reproducible CLI for detecting MCP policy regressions "
-        "through workflow-level verification and CI quality gates."
+        "MCP PolicyCheck checks which agent workflows break when MCP tool permissions change. "
+        "Try the bundled study from the repository root: "
+        "arena regression compare evidence/policy-regression --candidate read_only"
     ),
     no_args_is_help=True,
     add_completion=False,

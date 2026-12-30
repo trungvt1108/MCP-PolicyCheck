@@ -39,10 +39,10 @@ def main(out: Path, version: str) -> None:
         "experiments/generalization-freeze.json",
         "experiments/ground-truth/clean-v1.yaml",
         "experiments/ground-truth/generalization-v1.yaml",
-        "artifacts/demo/policy-regression-session.json",
+        "artifacts/demo/policy-check-session.json",
     ]
     evidence = out / f"mcp-injection-arena-{version}-evidence.zip"
-    media = [out / name for name in ("policy-regression.mp4", "policy-regression.vi.srt")]
+    media = [out / "policy-check.gif"]
     inventory = out / "SHA256SUMS.txt"
     if any(path.exists() for path in (evidence, inventory, *media)):
         raise FileExistsError("release assets already exist; choose a fresh output directory")

@@ -1,6 +1,6 @@
 [project]
 name = "mcp-injection-arena"
-version = "0.1.0"
+version = "0.1.1"
 description = "Reproducible CLI for detecting MCP policy regressions through workflow-level verification and CI quality gates."
 readme = "README.md"
 license = "Apache-2.0"
@@ -18,12 +18,18 @@ classifiers = [
     "Topic :: Security",
     "Typing :: Typed",
 ]
+
 dependencies = [
     "mcp>=2.3,<3",
     "pydantic>=2.7",
     "pyyaml>=6.0",
     "typer>=0.12",
 ]
+
+[project.urls]
+Repository = "https://github.com/trungvt1108/MCP-PolicyCheck"
+Documentation = "https://github.com/trungvt1108/MCP-PolicyCheck#quickstart"
+Issues = "https://github.com/trungvt1108/MCP-PolicyCheck/issues"
 
 [project.scripts]
 arena = "arena.cli:app"

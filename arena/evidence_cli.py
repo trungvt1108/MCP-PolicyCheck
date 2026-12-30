@@ -75,7 +75,12 @@ def _fail(error: Exception, fmt: OutputFormat, code: int) -> NoReturn:
             )
             for e in error.errors(include_input=False)
         ]
-        message = "invalid evidence fields: " + ", ".join(fields)
+        source = "configuration" if code == 2 else "evidence"
+        message = f"invalid {source} fields: " + ", ".join(fields)
+    elif isinstance(error, FileNotFoundError) and code == 2:
+        message = "configuration file missing. Check --config and referenced files"
+    elif isinstance(error, FileNotFoundError) and code == 3:
+        message = "missing evidence. Check the bundle path and required files"
     elif isinstance(error, OSError):
         message = error.strerror or type(error).__name__
     else:

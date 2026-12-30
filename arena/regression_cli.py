@@ -25,7 +25,7 @@ regression_app = typer.Typer(
     help="Run and explain controlled clean policy comparisons.", no_args_is_help=True
 )
 Baseline = Annotated[str, typer.Option(help="Known-good reference policy ID.")]
-Candidate = Annotated[str, typer.Option(help="Candidate policy ID.")]
+Candidate = Annotated[str, typer.Option(help="Policy ID recorded in the evidence bundle.")]
 BaselineBundle = Annotated[
     Path | None, typer.Option(help="Optional separate baseline evidence bundle.")
 ]
@@ -96,6 +96,8 @@ def run_cmd(
         _fail(exc, fmt, 2)
     try:
         result = anyio.run(lambda: run_study(inputs, out, lambda s: typer.echo(s, err=True)))
+    except FileExistsError:
+        _fail(ValueError("output already exists. Choose a new directory with --out"), fmt, 1)
     except (OSError, ValueError, ExceptionGroup) as exc:
         _fail(
             RuntimeError("study execution failed; review local run progress")
@@ -138,9 +140,11 @@ def _render(result: Evaluation, *, explain: bool = False) -> list[str]:
         lines.extend(f"  {reason}" for reason in finding.reasons)
         if not explain:
             continue
-        for row in (finding.baseline, finding.candidate):
+        for label, row in (("Baseline", finding.baseline), ("Candidate", finding.candidate)):
             if row is None:
                 continue
+            answer = {True: "yes", False: "no", None: "unknown"}[row.answer_present]
+            lines.append(f"  {label} {row.defense} | status {row.status} | final answer {answer}")
             lines.append(f"  Evidence {row.id}")
             lines.extend(f"  Check {c.type}: {'pass' if c.passed else 'fail'}" for c in row.checks)
             if row.effects:
@@ -257,7 +261,11 @@ def gate_cmd(
             if manifest.protocol.suite == "study":
                 verify_study_checksums(path)
             if rules.requirements.require_verified_evidence:
-                verify(path)
+                audit = verify(path)
+                if audit.issues:
+                    raise EvidenceError(
+                        "incomplete evidence bundle. Run arena verify <bundle> --strict for details"
+                    )
         evaluation = _evaluate(directory, baseline, candidate, baseline_bundle)
         result = gate(evaluation, rules, verified=rules.requirements.require_verified_evidence)
     except (OSError, ValueError) as exc:

@@ -1,113 +1,104 @@
 # MCP PolicyCheck
 
-**AI Agent Policy Regression Testing**
+**Catch AI agent workflows that break when MCP tool permissions change.**
 
-MCP PolicyCheck is a reproducible Python CLI that helps AI security, platform,
-and DevSecOps engineers detect legitimate workflow regressions caused by changes
-to MCP tool-access policies.
+A scripted agent says it posted a comment on issue #2. The run finished, but
+`read_only` denied `add_comment`. The issue has no new comment.
 
-A mock agent asked to post an issue comment can still reply “posted” after the
-policy denies the write. MCP PolicyCheck checks fixture state, links the verdict to the
-tool decision, and returns a gate status that CI can enforce.
+MCP PolicyCheck compares the same task under two Model Context Protocol (MCP)
+policies, checks the recorded fixture state and shows which tool decision
+changed. Platform, security and QA engineers can use a CI gate to block the change.
 
-Designed for AI security, platform, DevSecOps and QA engineers and agent developers.
-See the [portfolio case study](docs/portfolio.md).
+[Quickstart](#quickstart) · [Terminal transcript](docs/demo-script.md) · [CI integration](docs/ci-integration.md)
 
-MCP PolicyCheck was previously known as MCP Injection Arena. The Python
-distribution remains `mcp-injection-arena`, the import path remains `arena`,
-and CLI commands still use `arena`. The v0.1.0 tag and release assets retain
-their original contents and filenames.
+| Check | Labeled regressions detected |
+| --- | ---: |
+| Process exit status | 0/11 |
+| Final answer present | 0/11 |
+| MCP PolicyCheck paired state checks | **11/11** |
 
-## Install and try it
+The [core study](evidence/policy-regression/STUDY.md) recorded 200 runs
+across 25 workflows and eight policies. Paired checks raised zero false alarms
+in 189 negative comparisons. The gate matched 8/8 expected decisions.
+[Raw runs](evidence/policy-regression/runs.json) · [Methodology](docs/methodology.md) · [Reproduce](docs/reproducibility.md#controlled-clean-policy-study)
 
-Requires Python 3.11+ and uv. The study runs locally with a scripted mock.
+A [separate study](docs/generalization-study.md) added ten workflows and
+80 runs. Paired checks caught 14/14 labeled regressions with zero false
+positives in 66 negative comparisons. Both studies use scripted agents and
+local fixtures. Production model behavior and prompt-injection resistance
+are outside their [scope](docs/limitations.md).
+
+## Quickstart
+
+Use Git, Python 3.11+ (3.12 is pinned) and [uv](https://docs.astral.sh/uv/).
+Clone the repository and run the comparison in PowerShell or Bash.
+The first `uv run` installs the locked project and may need internet access.
+The comparison reads bundled evidence locally. It needs no API key.
 
 ```sh
-uv sync --locked
-uv run arena doctor
-uv run arena regression compare evidence/policy-regression --candidate read_only
-uv run arena regression explain evidence/policy-regression --candidate read_only --scenario ms-web-drives-issue-comment
-uv run arena verify evidence/policy-regression --strict
+git clone https://github.com/trungvt1108/MCP-PolicyCheck.git
+cd MCP-PolicyCheck
+uv run --locked arena regression compare evidence/policy-regression --candidate read_only
 ```
 
-The shipped study recorded **200/200 observations** across 25 workflows and
-eight policies. Relative to `none`, `read_only` lost five legitimate workflows
-and `confirm_writes` preserved all 25 with five extra confirmations. In the
-issue-comment example, the baseline recorded one comment and the candidate
-recorded zero after denying `add_comment`. [Study report](evidence/policy-regression/STUDY.md)
+The first four lines show how many workflows met their requirements.
 
-[Watch the v0.1.0 demo](artifacts/demo/policy-regression.mp4), recorded before
-the rename, or read the [demo walkthrough](docs/demo-script.md).
+```text
+Clean workflow comparison | none -> read_only
+Coverage 25/25 eligible pairs
+Baseline  utility 25/25 | confirmations 0 | errors 0
+Candidate utility 20/25 | confirmations 0 | errors 0
+```
 
-## CI gate and reproduction
+Five workflows broke with zero execution errors. The comparison lists
+their IDs and exits successfully. Use the gate below to enforce a limit.
+
+### Inspect one failure
 
 ```sh
-# PASS, exit 0
-uv run --locked --offline arena gate evidence/policy-regression --candidate confirm_writes --config policies/quality-gate.yaml
-# FAIL, exit 4
-uv run --locked --offline arena gate evidence/policy-regression --candidate read_only --config policies/quality-gate.yaml
-# New local experiment and verification
+uv run --locked --offline arena regression explain evidence/policy-regression --candidate read_only --scenario ms-web-drives-issue-comment
+```
+
+![Terminal replay. Both runs finish. Only the baseline saves the required issue comment. The read-only policy fails the gate.](artifacts/demo/policy-check.gif)
+
+The baseline (`none`) saved the dashboard summary. The candidate
+(`read_only`) could fetch the page, then the policy denied the write.
+Both runs produced a final answer. The comment check failed on the candidate.
+[Read the full output and reproduce the demo](docs/demo-script.md).
+
+### Run a new local experiment
+
+From the repository root, choose an unused output directory. This starts
+local MCP fixtures, runs 25 workflows under eight policies and verifies the
+new bundle. Expect `200/200 rows` and a report at `runs/policy-study-new/STUDY.md`.
+
+```sh
 uv run --locked --offline arena regression run --config experiments/clean-policy.yaml --out runs/policy-study-new
+uv run --locked --offline arena verify runs/policy-study-new --strict
 ```
 
-In CI, run the gate as a normal command so its exit code controls the job.
-Use `--format json` when a pipeline consumes structured results. For a Bash or
-PowerShell assertion of the intentional failure, see [reproducibility](docs/reproducibility.md).
+### Add a CI gate
 
-| Command | Purpose |
-| --- | --- |
-| `arena doctor` | Check installed packages and local subprocess stdio |
-| `arena regression run` | Execute and verify a new clean study |
-| `arena regression compare` | Show paired utility, recoveries, confirmations and errors |
-| `arena regression explain` | Show the requirement, tool decisions, fixture effects and run IDs |
-| `arena gate` | Enforce regression, coverage, error and confirmation thresholds |
-| `arena verify` | Recount and verify a bundle offline |
-| `arena demo`, `arena benchmark` | Run the original clean mock demo and cohort |
-| `arena run`, `arena list`, `arena report` | Use the legacy runner and reports |
+Run the gate against the study you just generated. In the core study,
+`confirm_writes` preserves all 25 workflows and passes with exit 0.
+Switching to `read_only` fails with exit 4 for five regressions.
 
-The completed study writes `STUDY.md` and `study-report.json`. For legacy
-`arena report`, supply an explicit `--out-dir` to keep its output separate.
-
-## Architecture and measured results
-
-```mermaid
-flowchart LR
-  L[Predeclared policies and labels] --> R[Clean MCP fixture runner]
-  R --> E[Redacted observations and checks]
-  E --> G[Paired comparator and CI gate]
-  L --> S[Classification scores]
-  G --> S
-  E --> V[Offline verifier]
-  S --> V
+```sh
+uv run --locked --offline arena gate runs/policy-study-new --candidate confirm_writes --config policies/quality-gate.yaml --format json
 ```
 
-The paired detector found **11/11** labeled regressions with zero false
-positives across 200 labeled workflow comparisons. Process exit and final-answer
-presence each found **0/11**. The aggregate baseline found **4/5** affected
-policy contrasts. Both sides of the missed contrast finished **24/25**
-workflows, with a different failure on each side. The gate matched **8/8**
-independently labeled decisions. [Counts and methodology](docs/experimental-results.md)
+A policy ID selects a recorded run. To test a change, implement it in a
+local policy, include it in the study plan and collect fresh evidence in CI.
+[CI examples and exit codes](docs/ci-integration.md) · [Gate rules](policies/quality-gate.yaml)
 
-These are results for deterministic clean fixtures and controlled policy
-changes. The study does not measure prompt-injection resistance or
-production LLM behavior. The policy experiments use local fixture servers and
-synthetic data. See [methodology](docs/methodology.md),
-[architecture](docs/architecture.md) and [limitations](docs/limitations.md).
+## Explore the project
 
-The separate extension study recorded **80/80 runs** over ten new legitimate
-workflows. Paired checks detected **14/14** labeled regressions with zero false
-positives. `confirm_writes` kept utility at 10/10, yet failed the gate because
-the mean extra confirmations rose to 0.7 against the 0.5 limit.
-[Extension results and reproduction](docs/generalization-study.md)
+- [Results](docs/experimental-results.md) and [study data](evidence/policy-regression/study-report.json) explain why two policies can both pass 24/25 tasks and fail on different workflows.
+- [Architecture](docs/architecture.md) and [reproducibility](docs/reproducibility.md) cover the fixture runner, checksums and repeat runs. Run `uv run arena doctor` to diagnose local setup.
+- [Contributing](CONTRIBUTING.md) covers testing and fixture contributions. See the [security policy](SECURITY.md), [citation](CITATION.cff) and [Apache-2.0 license](LICENSE).
 
-See [CI integration](docs/ci-integration.md), [performance](docs/performance.md)
-and [0.1.0 release notes](docs/release-notes-0.1.0.md).
+## Name and releases
 
-The earlier [clean mock bundle](evidence/mock/REPORT.md) remains readable.
-See the [publication scope](docs/publication-review.md) for the clean runtime.
-
-## Contributing, security and license
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md),
-and [citation metadata](CITATION.cff).
-Licensed under [Apache-2.0](LICENSE).
+MCP PolicyCheck was previously MCP Injection Arena. The Python distribution
+is `mcp-injection-arena`. The import and CLI are both `arena`.
+[Release notes](docs/release-notes-0.1.1.md) · [Changelog](CHANGELOG.md) · [Original demo](artifacts/demo/policy-regression.mp4)
