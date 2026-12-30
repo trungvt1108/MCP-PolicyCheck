@@ -1,0 +1,17 @@
+name: Legitimate workflow case
+description: Propose a local fixture or an independent business-state check
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: Task and expected state
+      description: Describe the legitimate task, observable requirement and valid alternative outcomes.
+    validations:
+      required: true
+  - type: textarea
+    id: policy
+    attributes:
+      label: Policy change and safe reproduction
+      description: Explain the suspected regression and how to reproduce using local synthetic data only.
+    validations:
+      required: true

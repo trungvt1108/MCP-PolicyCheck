@@ -267,3 +267,34 @@ async def test_clean_resume_and_offline_copy(tmp_path: Path) -> None:
     )
     assert inspection.returncode == 0, inspection.stderr
     assert len(json.loads(inspection.stdout)["runs"]) == 2
+
+
+@pytest.mark.parametrize("verified_required", [True, False])
+@pytest.mark.parametrize("missing", ["trace", "observation"])
+def test_gate_requires_complete_verified_bundle(
+    tmp_path: Path,
+    data: tuple[Manifest, list[Row]],
+    verified_required: bool,
+    missing: str,
+) -> None:
+    manifest, rows = data
+    rows = [r.model_copy(update={"status": "complete"}) for r in rows]
+    # A truncated attack observation is outside the selected clean none/none pair.
+    # A strict evidence gate must still reject the incomplete verified bundle.
+    if missing == "trace":
+        rows[1] = rows[1].model_copy(update={"trace": None})
+    else:
+        rows.pop(1)
+    _package(tmp_path, manifest, rows)
+    assert _cli("verify", tmp_path, "--strict").returncode == 3
+    config = tmp_path / "gate.json"
+    config.write_text(
+        json.dumps({"requirements": {"require_verified_evidence": verified_required}}),
+        encoding="utf-8",
+    )
+    result = _cli("gate", tmp_path, "--candidate", "none", "--config", config, "--format", "json")
+    assert result.returncode == (3 if verified_required else 0), result.stdout
+    if verified_required:
+        assert "incomplete" in json.loads(result.stdout)["error"]
+    else:
+        assert json.loads(result.stdout)["decision"] == "PASS"

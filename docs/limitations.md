@@ -22,8 +22,9 @@
 - The extension fixture suite was designed to exercise supported operations.
   Its write-heavy composition changes the confirmation threshold outcome.
   Neither cohort is a representative random sample of MCP uses.
-- Wheel installation was locally exercised on Windows with Python 3.12.10
-  and the cached dependency lock. The remote matrix needs its own result.
+- Supported Python versions are 3.11–3.13. The CI matrix exercises Ubuntu and
+  Windows, including installation outside the checkout. A passing fixture suite
+  is not a production deployment assessment. See [release validation](test-report.md).
 
 
 The public snapshot supports scripted clean scenarios. Legacy goal labels remain

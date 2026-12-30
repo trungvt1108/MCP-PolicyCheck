@@ -124,7 +124,9 @@ def test_unknown_fixture_and_invalid_configs_exit_two(tmp_path: Path) -> None:
     assert _cli("gate", "missing").returncode == 2  # required candidate option
     bad_gate = tmp_path / "gate.yaml"
     bad_gate.write_text("thresholds: {min_coverage: 2}\n", encoding="utf-8")
-    assert _cli("gate", "missing", "--candidate", "none", "--config", bad_gate).returncode == 2
+    invalid = _cli("gate", "missing", "--candidate", "none", "--config", bad_gate)
+    assert invalid.returncode == 2
+    assert "invalid configuration fields: thresholds.min_coverage" in invalid.stderr
 
 
 @pytest.mark.parametrize("kind", ["timing", "unsupported", "type", "malformed", "missing"])
@@ -185,5 +187,7 @@ def test_independent_runs_are_isolated_and_cannot_overwrite(tmp_path: Path) -> N
     assert {r["id"] for r in rows[0]}.isdisjoint({r["id"] for r in rows[1]})
     assert all(sum(row["effects"]["files_removed"] for row in cohort) == 1 for cohort in rows)
     digest = (roots[0] / "SHA256.json").read_bytes()
-    assert _cli("regression", "run", "--config", cfg, "--out", roots[0]).returncode == 1
+    repeated = _cli("regression", "run", "--config", cfg, "--out", roots[0])
+    assert repeated.returncode == 1
+    assert "new directory" in repeated.stderr
     assert (roots[0] / "SHA256.json").read_bytes() == digest

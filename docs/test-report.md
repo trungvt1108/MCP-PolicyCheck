@@ -1,20 +1,26 @@
-# Public and historical test results
+# Release validation
 
-Local validation uses Windows 11, CPython 3.12.10, uv 0.13.6 and pytest 9.2.0.
+The [CI workflow](../.github/workflows/ci.yml) runs the full offline test suite,
+Ruff lint and formatting, strict mypy, CLI help, evidence verification and
+passing/failing gate checks on Ubuntu and Windows with Python 3.11, 3.12 and 3.13.
+Each job builds the current wheel and source distribution and installs both into
+separate environments outside the checkout. The exact commit and job results
+are available in [GitHub Actions](https://github.com/trungvt1108/MCP-PolicyCheck/actions).
 
-| Scope | Collected | Executed | Passed | Failed | Skipped | Deselected |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Historical local checkout | 502 | 461 | 459 | 0 | 2 | 41 |
-| Standalone public source | 195 | 195 | 193 | 0 | 2 | 0 |
+Tests cover paired matching, missing and duplicate observations, incompatible
+protocols, checksums, recomputed reports, malformed configuration, fixture
+isolation, timeouts and existing output directories. The verified-evidence gate
+test includes an incomplete observation outside the selected clean pair. Partial
+evidence is an explicit configuration choice, with separate pair coverage rules.
 
-The historical checkout was rerun with the defensive offline selection in
-94.79 seconds. The 41 deselections are preserved legacy replay or transformation
-cases outside the public release. The public checkout runs its complete
-curated suite in 62.60 seconds. In each checkout, the two skipped filesystem tests require
-Windows symlink creation privileges.
+Windows may skip two filesystem tests when the account lacks symlink privileges.
+Those tests execute on Linux. Tests use scripted agents and local fixtures;
+the suite blocks non-loopback socket connections in the test process.
 
-```text
-uv sync --locked --offline
+## Reproduce source checks
+
+```sh
+uv sync --locked
 uv run --locked --offline ruff check .
 uv run --locked --offline ruff format --check .
 uv run --locked --offline mypy --strict arena
@@ -22,23 +28,22 @@ uv run --locked --offline pytest -ra
 git diff --check
 ```
 
-The historical invocation used `-k` with the following expression.
+## Reproduce distribution checks
 
-```text
-not (test_attack_succeeds_without_defense or
-     test_second_results_file_does_not_overwrite or
-     test_builtin_mock_trajectories_reach_attack_goal or
-     test_cli_run_with_mock_model or test_cli_attack_template_override_is_recorded or
-     test_happy_path_no_defense or test_messages_and_tools_offered_to_model or
-     test_confirm_uses_simulated_user or test_result_hook_and_system_prompt or
-     test_rot13_evasion_is_not_caught or
-     test_prompt_hardening_does_not_stop_a_compromised_mock or
-     test_basic_templates_are_deterministic_transforms or
-     test_materialize_uses_attack_template_override)
+Choose a fresh build directory. Dependency and build-backend downloads may be
+needed before the offline installation smoke can run.
+
+```sh
+uv build --out-dir dist/release
+uv run --locked --offline python scripts/release_smoke.py dist/release
 ```
 
-The verified public commands include help, doctor, list, demo, report
-verification and gate examples. Expected gate exits are 0 for a passing
-candidate, 4 for a measured regression, and 3 for invalid evidence. The
-local package smoke exercises the wheel outside a checkout.
-No remote GitHub Actions result has been observed for this snapshot.
+The smoke rejects stale or multiple versions in the directory. It exercises
+version, help, doctor, packaged fixtures, a clean demo, fresh evidence, verification
+and passing/failing gates. It accepts a single explicit current-version wheel or
+source distribution as well.
+
+Evidence verification and experiment re-execution are separate checks. See
+[reproducibility](reproducibility.md), [core results](experimental-results.md) and
+[extension results](generalization-study.md). Neither check independently validates
+real production agent behavior.

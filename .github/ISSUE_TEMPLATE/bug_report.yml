@@ -1,0 +1,20 @@
+name: Bug report
+description: Report a reproducible CLI, fixture or evidence problem
+body:
+  - type: markdown
+    attributes:
+      value: For vulnerabilities, use SECURITY.md. Share only synthetic, redacted evidence.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact command, version, OS, Python version and minimal local fixture or configuration.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and observed result
+      description: Include exit codes and the business-state requirement that should pass or fail.
+    validations:
+      required: true

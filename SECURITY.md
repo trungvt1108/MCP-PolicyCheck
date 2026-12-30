@@ -4,6 +4,15 @@ MCP PolicyCheck runs clean workflows with deterministic local fixture
 servers and synthetic data. Use the private reporting channel for vulnerabilities
 in the framework or findings relevant to its historical research.
 
+## Supported versions
+
+Security fixes currently target the 0.1.x line and the current development
+branch. Older historical research snapshots are not supported deployments.
+Report issues through this repository's
+[private security advisory form](https://github.com/trungvt1108/MCP-PolicyCheck/security/advisories/new).
+If private reporting is unavailable, open an issue requesting a private contact
+without including vulnerability details, payloads or sensitive data.
+
 ## Responsible disclosure to defense authors
 
 When the benchmark finds a bypass that is **specific to a defense** (not just a
@@ -38,7 +47,6 @@ non-canary data in a results file.
 Please **do not open a public issue**. Instead, use GitHub's
 [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
 on this repository.
-<!-- TODO: add a maintainer contact address as a fallback once the repository is public. -->
 
 We aim to acknowledge reports within 7 days.
 

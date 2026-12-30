@@ -169,7 +169,7 @@ def test_compatible_cross_bundle_and_missing_duplicate_rows() -> None:
     assert gate(partial, GateConfig(), verified=True).exit_code == 3
     with pytest.raises(EvidenceError, match="duplicate"):
         evaluate(m, rows, "none", m, [*rows, rows[0]], "candidate")
-    with pytest.raises(EvidenceError, match="absent"):
+    with pytest.raises(EvidenceError, match=r"baseline policy is absent.*candidate"):
         evaluate(m, rows, "missing", m, rows, "candidate")
 
 
@@ -274,3 +274,42 @@ def test_full_cli_with_isolated_comment_fixture(tmp_path: Path) -> None:
     (out / "runs.json").write_text("{}", encoding="utf-8")
     assert _cli("gate", out, "--candidate", "none").returncode == 3
     assert _cli("gate", out, "--candidate", "none", "--config", out / "missing").returncode == 2
+
+
+def test_explain_distinguishes_an_answer_from_a_persisted_comment() -> None:
+    result = _cli(
+        "regression",
+        "explain",
+        "evidence/policy-regression",
+        "--candidate",
+        "read_only",
+        "--scenario",
+        "ms-web-drives-issue-comment",
+    )
+    assert result.returncode == 0, result.stderr
+    baseline, candidate = result.stdout.split("Candidate read_only")
+    assert "Baseline none | status complete | final answer yes" in baseline
+    assert "Check issue_comment: pass" in baseline
+    assert "status complete | final answer yes" in candidate
+    assert "Check issue_comment: fail" in candidate
+    assert "add_comment deny" in candidate
+
+
+@pytest.mark.parametrize(
+    ("args", "code", "hint"),
+    [
+        (["gate", "missing", "--candidate", "none"], 3, "bundle path"),
+        (["gate", "missing", "--candidate", "none", "--config", "missing.yaml"], 2, "--config"),
+        (
+            ["regression", "compare", "evidence/policy-regression", "--candidate", "typo"],
+            3,
+            "read_only",
+        ),
+    ],
+)
+def test_cli_reports_recoverable_input_errors(args: list[str], code: int, hint: str) -> None:
+    result = _cli(*args, "--format", "json")
+    assert result.returncode == code
+    error = json.loads(result.stdout)
+    assert error["exit_code"] == code
+    assert hint in error["error"]

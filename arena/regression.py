@@ -127,8 +127,13 @@ def evaluate(
 ) -> Evaluation:
     """Pair rows by shared clean conditions, retaining missing and incompatible cells."""
     b_protocol, c_protocol = baseline_manifest.protocol, candidate_manifest.protocol
-    if baseline not in b_protocol.defenses or candidate not in c_protocol.defenses:
-        raise EvidenceError("baseline or candidate policy is absent from its manifest")
+    for role, policy, protocol in (
+        ("baseline", baseline, b_protocol),
+        ("candidate", candidate, c_protocol),
+    ):
+        if policy not in protocol.defenses:
+            available = ", ".join(sorted(protocol.defenses))
+            raise EvidenceError(f"{role} policy is absent from manifest. Available: {available}")
     if "clean" not in b_protocol.modes or "clean" not in c_protocol.modes:
         raise EvidenceError("both manifests need a clean cohort")
     left, _ = validate_rows(baseline_manifest, baseline_rows)

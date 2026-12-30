@@ -15,11 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
-        include:
-          - os: windows-latest
-            python-version: "3.12"
     steps:
       - uses: actions/checkout@v7 # node24
         with:
@@ -63,7 +60,6 @@ jobs:
           test "$status" -eq 4
 
       - name: Build and exercise the installed distribution
-        if: matrix.python-version == '3.12'
         run: |
-          uv build --out-dir dist
-          uv run --locked --offline python scripts/release_smoke.py dist/mcp_injection_arena-0.1.0-py3-none-any.whl
+          uv build --out-dir dist/release
+          uv run --locked --offline python scripts/release_smoke.py dist/release
