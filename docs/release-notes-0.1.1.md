@@ -47,7 +47,7 @@ Python can calculate the hash on both platforms:
 
 ```sh
 python -c "import hashlib,pathlib; p=pathlib.Path('mcp_injection_arena-0.1.1-py3-none-any.whl'); print(hashlib.sha256(p.read_bytes()).hexdigest())"
-uv venv
+uv venv --python 3.12
 uv pip install mcp_injection_arena-0.1.1-py3-none-any.whl
 uv run --no-project arena --version
 ```
